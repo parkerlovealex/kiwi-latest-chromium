@@ -1,0 +1,85 @@
+name: Build Chromium APK (arm64)
+
+on:
+  workflow_dispatch:
+    inputs:
+      chromium_version:
+        description: "Pinned Chromium version"
+        required: true
+        default: "159.0.8154.112"
+      build_minutes:
+        description: "Compile time box per run (minutes)"
+        required: true
+        default: "300"
+
+concurrency: chromium-build
+
+jobs:
+  build:
+    # Public repo required: 4 vCPU / 16 GB free runner.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      CHROMIUM_VERSION: ${{ inputs.chromium_version }}
+      BUILD_MINUTES: ${{ inputs.build_minutes }}
+      WORK: ${{ github.workspace }}/chromium
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Runner audit
+        run: |
+          nproc; free -h; df -h .
+
+      - name: Reclaim disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android \
+            /opt/hostedtoolcache/CodeQL || true
+          df -h .
+
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: .ccache
+          key: ccache-${{ inputs.chromium_version }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-${{ inputs.chromium_version }}-
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ccache python3 git curl
+
+      - name: Fetch Chromium ${{ inputs.chromium_version }}
+        run: bash scripts/fetch-chromium.sh "$CHROMIUM_VERSION" "$WORK"
+
+      - name: Install Chromium system deps
+        run: |
+          cd "$WORK/src"
+          sudo bash build/install-build-deps.sh --android --no-arm --no-prompt || true
+
+      - name: Apply patches
+        run: |
+          cd "$WORK/src"
+          for p in "$GITHUB_WORKSPACE"/patches/*.patch; do
+            [ -e "$p" ] || continue
+            echo "Applying $p"
+            git apply "$p"
+          done
+
+      - name: Build chrome_public_apk (resumable)
+        run: bash scripts/build-apk.sh "$WORK" "$BUILD_MINUTES"
+
+      - name: Save ccache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .ccache
+          key: ccache-${{ inputs.chromium_version }}-${{ github.run_id }}
+
+      - name: Upload APK if ready
+        if: hashFiles('chromium/src/out/arm64/apks/ChromePublic.apk') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: chromium-${{ inputs.chromium_version }}-arm64-apk
+          path: chromium/src/out/arm64/apks/ChromePublic.apk
