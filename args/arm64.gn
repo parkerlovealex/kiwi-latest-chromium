@@ -12,8 +12,11 @@ symbol_level = 0
 blink_symbol_level = 0
 exclude_unwind_tables = true
 
-# Kiwi's core: desktop extensions on Android.
-enable_extensions = true
+# Kiwi's core is desktop extensions on Android, but stock Chromium asserts
+# against it (//apps/BUILD.gn: assert(!is_android && !is_ios), hit in run
+# 50508136346). Stage 1 stock proof builds without it; Stage 3 turns it on
+# together with the patches that remove the Android extension blocks.
+enable_extensions = false
 enable_pdf = false
 enable_plugins = false
 enable_nacl = false
