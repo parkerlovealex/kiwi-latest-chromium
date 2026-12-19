@@ -1,0 +1,34 @@
+# Chromium 159 arm64 build args — stock proof first, Kiwi features after.
+# Based on Kiwi's production_build_reference/args.gn, adjusted for a free
+# 4 vCPU / 16 GB GitHub Actions runner (no official-build PGO, no symbols).
+target_os = "android"
+target_cpu = "arm64"
+is_debug = false
+is_java_debug = false
+is_official_build = false
+is_component_build = false
+is_chrome_branded = false
+symbol_level = 0
+blink_symbol_level = 0
+exclude_unwind_tables = true
+
+# Kiwi's core: desktop extensions on Android.
+enable_extensions = true
+enable_pdf = false
+enable_plugins = false
+enable_nacl = false
+
+ffmpeg_branding = "Chrome"
+proprietary_codecs = true
+enable_widevine = true
+enable_mse_mpeg2ts_stream_parser = true
+enable_remoting = false
+
+v8_use_external_startup_data = true
+icu_use_data_file = false
+disable_android_lint = true
+treat_warnings_as_errors = false
+
+# Resumable builds across chained CI runs.
+cc_wrapper = "ccache"
+use_remoteexec = false
