@@ -70,16 +70,22 @@ jobs:
       - name: Build chrome_public_apk (resumable)
         run: bash scripts/build-apk.sh "$WORK" "$BUILD_MINUTES"
 
-      - name: Save ccache
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: .ccache
-          key: ccache-${{ inputs.chromium_version }}-${{ github.run_id }}
-
+      # Upload the APK before saving ccache: the job has a hard 360-minute
+      # limit, and a multi-GB ccache save must never eat the minutes the
+      # finished APK needs to leave the runner.
       - name: Upload APK if ready
         if: hashFiles('chromium/src/out/arm64/apks/ChromePublic.apk') != ''
         uses: actions/upload-artifact@v4
         with:
           name: chromium-${{ inputs.chromium_version }}-arm64-apk
           path: chromium/src/out/arm64/apks/ChromePublic.apk
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 7
+
+      - name: Save ccache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .ccache
+          key: ccache-${{ inputs.chromium_version }}-${{ github.run_id }}
