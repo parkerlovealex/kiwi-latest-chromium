@@ -8,8 +8,14 @@ WORK="${1:?work dir required}"
 MINUTES="${2:-300}"
 export PATH="$WORK/depot_tools:$PATH"
 export CCACHE_DIR="${CCACHE_DIR:-$WORK/.ccache}"
+# Chromium ccache tuning: same basedir across fresh CI checkouts, and
+# sloppiness for header mtimes / time macros / clang modules, so hits
+# register instead of recompiling everything each chained run.
+export CCACHE_BASEDIR="$WORK"
+export CCACHE_SLOPPINESS="include_file_mtime,time_macros,modules"
 mkdir -p "$CCACHE_DIR"
 ccache --max-size=9G || true
+ccache --show-stats || true
 
 cd "$WORK/src"
 mkdir -p out/arm64
