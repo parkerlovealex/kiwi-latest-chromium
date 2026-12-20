@@ -45,3 +45,11 @@ use_siso = false
 # calls and only ~217 MB saved. The plugin only checks style, it does
 # not change codegen. Off = cacheable compiles + faster cold build.
 clang_use_chrome_plugins = false
+
+# Clang header modules for libc++ are on by default for android/arm64.
+# ccache cannot cache -fmodules compiles without depend mode, so run #8
+# was 87.47% uncacheable ("Could not use modules") and saved only
+# ~277 MiB despite reaching 71%. Modules are a compile-speed feature,
+# not a codegen feature; off makes every compile cacheable so chained
+# runs actually resume. (build-apk.sh also enables ccache depend mode.)
+use_clang_modules = false
