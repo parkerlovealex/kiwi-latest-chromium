@@ -19,6 +19,11 @@ export CCACHE_SLOPPINESS="include_file_mtime,include_file_ctime,time_macros,modu
 # Hash the compiler content instead: same pinned clang, same hash.
 export CCACHE_COMPILERCHECK="content"
 export CCACHE_NOHASHDIR="true"
+# ccache only caches -fmodules compiles in direct+depend mode (sloppiness
+# "modules" alone is not enough). Run #8: 87.47% uncacheable, "Could not
+# use modules", only ~277 MiB saved. Depend mode + use_clang_modules=false
+# in args/arm64.gn makes compiles cacheable either way.
+export CCACHE_DEPEND="true"
 mkdir -p "$CCACHE_DIR"
 ccache --max-size=9G || true
 ccache --zero-stats || true
