@@ -33,5 +33,9 @@ disable_android_lint = true
 treat_warnings_as_errors = false
 
 # Resumable builds across chained CI runs.
+# Siso bypasses ccache (Chromium docs: ccache "not useful if you're using
+# Siso"); runs #3/#4 saved only 70-138 MB and reached ~43% per 5h box.
+# Plain ninja + ccache makes chained runs actually resume.
 cc_wrapper = "ccache"
 use_remoteexec = false
+use_siso = false
