@@ -12,9 +12,16 @@ export CCACHE_DIR="${CCACHE_DIR:-$WORK/.ccache}"
 # sloppiness for header mtimes / time macros / clang modules, so hits
 # register instead of recompiling everything each chained run.
 export CCACHE_BASEDIR="$WORK"
-export CCACHE_SLOPPINESS="include_file_mtime,time_macros,modules"
+export CCACHE_SLOPPINESS="include_file_mtime,include_file_ctime,time_macros,modules,pch_defines"
+# Default compiler_check=mtime hashes the clang binary's mtime. Chromium's
+# clang is fetched fresh every CI run, so its mtime changes every run and
+# every cache lookup missed (run #7: 0 hits, cache saved only ~217 MB).
+# Hash the compiler content instead: same pinned clang, same hash.
+export CCACHE_COMPILERCHECK="content"
+export CCACHE_NOHASHDIR="true"
 mkdir -p "$CCACHE_DIR"
 ccache --max-size=9G || true
+ccache --zero-stats || true
 ccache --show-stats || true
 
 cd "$WORK/src"
@@ -28,7 +35,7 @@ echo "Building chrome_public_apk, time box ${MINUTES} minutes"
 timeout --signal=TERM "$((MINUTES * 60))" autoninja -C out/arm64 chrome_public_apk
 STATUS=$?
 
-ccache --show-stats || true
+ccache --show-stats --verbose || true
 df -h .
 
 APK="out/arm64/apks/ChromePublic.apk"
