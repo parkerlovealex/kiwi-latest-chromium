@@ -39,3 +39,9 @@ treat_warnings_as_errors = false
 cc_wrapper = "ccache"
 use_remoteexec = false
 use_siso = false
+
+# Chrome's clang style plugin is loaded via -Xclang flags on every C++
+# compile; ccache refuses those calls, so run #7 had 85% uncacheable
+# calls and only ~217 MB saved. The plugin only checks style, it does
+# not change codegen. Off = cacheable compiles + faster cold build.
+clang_use_chrome_plugins = false
